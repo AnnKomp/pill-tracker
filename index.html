@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои таблетки</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:20px;background:#f4f1fa;color:#222}
+  .card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+  h1{font-size:22px} button{font-size:18px;padding:14px;border:0;border-radius:12px;width:100%;background:#7c5cd6;color:#fff;cursor:pointer}
+  button:disabled{background:#4caf50}
+  button.sec{background:#ddd;color:#222;font-size:14px;padding:10px;margin-top:8px}
+  input{font-size:16px;padding:8px;width:100%;box-sizing:border-box;margin:4px 0 10px}
+  .big{font-size:40px;font-weight:700}
+  .warn{color:#d32f2f;font-weight:600}
+</style>
+</head>
+<body>
+<h1>💊 Мои таблетки</h1>
+
+<div class="card">
+  <div id="status"></div>
+  <button id="takeBtn">Выпила сегодня</button>
+  <button class="sec" id="undoBtn">Отменить отметку</button>
+</div>
+
+<div class="card">
+  <div>Осталось таблеток:</div>
+  <div class="big" id="left">0</div>
+  <div id="runout"></div>
+</div>
+
+<div class="card">
+  <h3>Настройки</h3>
+  <label>Таблеток в упаковке сейчас</label>
+  <input type="number" id="stock" min="0">
+  <label>Таблеток в день</label>
+  <input type="number" id="perDay" min="1" value="1">
+  <label>Напомнить за (дней до конца)</label>
+  <input type="number" id="warnDays" min="1" value="5">
+  <button class="sec" id="save">Сохранить</button>
+</div>
+
+<div class="card">
+  <h3>История</h3>
+  <div id="history"></div>
+</div>
+
+<script>
+const KEY='pills-v1';
+const today=()=>new Date().toLocaleDateString('sv');
+let s=JSON.parse(localStorage.getItem(KEY)||'{"stock":30,"perDay":1,"warnDays":5,"log":{}}');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(s));
+
+function render(){
+  const taken=s.log[today()]||0;
+  const done=taken>=s.perDay;
+  document.getElementById('status').innerHTML=
+    done?'✅ Сегодня уже выпито ('+taken+'/'+s.perDay+')':'⏳ Сегодня выпито: '+taken+'/'+s.perDay;
+  document.getElementById('takeBtn').disabled=done;
+  document.getElementById('left').textContent=s.stock;
+  const days=Math.floor(s.stock/s.perDay);
+  const end=new Date(); end.setDate(end.getDate()+days);
+  let t='Хватит на '+days+' дн. (до '+end.toLocaleDateString('ru-RU')+')';
+  if(days<=s.warnDays) t+='<div class="warn">⚠️ Пора в аптеку!</div>';
+  document.getElementById('runout').innerHTML=t;
+  document.getElementById('stock').value=s.stock;
+  document.getElementById('perDay').value=s.perDay;
+  document.getElementById('warnDays').value=s.warnDays;
+  const dates=Object.keys(s.log).sort().reverse().slice(0,14);
+  document.getElementById('history').innerHTML=dates.map(d=>d+' — '+s.log[d]+' шт.').join('<br>')||'Пока пусто';
+}
+takeBtn.onclick=()=>{
+  if(s.stock<=0) return alert('Таблетки закончились!');
+  s.log[today()]=(s.log[today()]||0)+1; s.stock--; save(); render();
+};
+undoBtn.onclick=()=>{
+  if(s.log[today()]>0){s.log[today()]--; s.stock++; save(); render();}
+};
+document.getElementById('save').onclick=()=>{
+  s.stock=+stock.value; s.perDay=+perDay.value; s.warnDays=+warnDays.value; save(); render();
+};
+render();
+</script>
+</body>
+</html>
